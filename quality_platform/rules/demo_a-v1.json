@@ -1,0 +1,73 @@
+{
+  "required_fields": [
+    "NBBSM",
+    "PXZQMC",
+    "CXZQMC",
+    "XZQMC",
+    "TXZQMC",
+    "XZCMC",
+    "YJNYQ",
+    "EJNYQ",
+    "TZ",
+    "GCZD",
+    "ZDGX",
+    "GDPCMJ",
+    "OM",
+    "OM_SCORE",
+    "PJZHZS",
+    "ZLDJ"
+  ],
+  "field_aliases": {
+    "NBBSM": "NBBSM",
+    "PXZQMC": "PXZQMC",
+    "CXZQMC": "CXZQMC",
+    "XZQMC": "XZQMC",
+    "TXZQMC": "TXZQMC",
+    "XZCMC": "XZCMC",
+    "YJNYQ": "YJNYQ",
+    "EJNYQ": "EJNYQ",
+    "TZ": "TZ",
+    "GCZD": "GCZD",
+    "ZDGX": "ZDGX",
+    "GDPCMJ": "GDPCMJ",
+    "OM": "OM",
+    "OM_SCORE": "OM_SCORE",
+    "PJZHZS": "PJZHZS",
+    "ZLDJ": "ZLDJ"
+  },
+  "zero_not_allowed": [
+    "GDPCMJ"
+  ],
+  "clay_forbidden_structures": [],
+  "raw_value_ranges": {},
+  "membership_allowed_difference": 0.02,
+  "composite_allowed_difference": 0.02,
+  "weights": {
+    "OM_SCORE": 1.0
+  },
+  "grade_thresholds": [
+    {
+      "lower": 0.85,
+      "grade": 1
+    },
+    {
+      "lower": 0.5,
+      "grade": 2
+    },
+    {
+      "lower": null,
+      "grade": 3
+    }
+  ],
+  "memberships": {
+    "OM": {
+      "membership_field": "OM_SCORE",
+      "type": "number",
+      "formula": "peak",
+      "a": 0.05,
+      "c": 18,
+      "u_min": 0,
+      "u_max": 60
+    }
+  }
+}

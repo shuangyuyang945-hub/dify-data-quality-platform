@@ -1,0 +1,27 @@
+services:
+  plugin_daemon:
+    ports: !override []
+  api:
+    healthcheck:
+      start_period: 180s
+  worker:
+    environment:
+      MIGRATION_ENABLED: 'false'
+      LOG_LEVEL: WARNING
+    depends_on:
+      api:
+        condition: service_healthy
+  worker_beat:
+    environment:
+      MIGRATION_ENABLED: 'false'
+      LOG_LEVEL: WARNING
+    depends_on:
+      api:
+        condition: service_healthy
+  ssrf_proxy:
+    networks:
+      - quality_platform
+networks:
+  quality_platform:
+    external: true
+    name: spatial-quality_default

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spatial-quality-platform"
+version = "0.1.0"
+description = "Deterministic spatial data quality and batch delivery platform"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pydantic-settings>=2,<3",
+  "sqlalchemy>=2,<3", "psycopg[binary]>=3,<4", "alembic>=1.13,<2",
+  "celery[redis]>=5.4,<6", "boto3>=1.35,<2", "python-multipart>=0.0.18",
+  "pandas>=2.2,<3", "numpy>=2,<3", "pyogrio>=0.10,<1"
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "httpx>=0.27,<1", "pyyaml>=6,<7", "openpyxl>=3.1,<4"]
+
+[project.scripts]
+spatial-check = "quality_platform.engine:main"
+
+[tool.setuptools.packages.find]
+include = ["quality_platform*"]
+
+[tool.setuptools.package-data]
+quality_platform = ["rules/*.json", "static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

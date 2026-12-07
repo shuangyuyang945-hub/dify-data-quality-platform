@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve the exact validated desktop bytes on every operating system.
+quality_platform/frozen/*.py -text
+quality_platform/rules/*-v1.json -text

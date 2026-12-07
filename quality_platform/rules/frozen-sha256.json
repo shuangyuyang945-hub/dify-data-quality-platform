@@ -1,0 +1,6 @@
+{
+  "quality_platform/rules/demo_a-v1.json": "c0c9e48481593b72e05c3ad3e352a2ea339c5b4770094824b7ab8e7ba04a0a1b",
+  "quality_platform/rules/demo_b-v1.json": "c720fc943208043d130957865f7390f3d80d70d1331350c0866352d2e402d959",
+  "quality_platform/frozen/demo_a.py": "d8d5f136c4a654ec4cc720bdac720429e5c09fe3321c0eeb751c7babf5a84814",
+  "quality_platform/frozen/demo_b.py": "59da04060ae92c3f5f35287836d1af67cebf603c943aba0e24c9c90d17551194"
+}

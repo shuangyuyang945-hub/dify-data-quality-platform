@@ -1,0 +1,13 @@
+.git
+.venv
+.env*
+.local
+**/node_modules
+**/__pycache__
+**/*.gdb
+**/*.zip
+**/*.xlsx
+tests
+docs
+scripts
+dify

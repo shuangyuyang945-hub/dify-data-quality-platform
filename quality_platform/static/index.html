@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>规则校验与自动化交付平台</title>
+<style>body{font:16px system-ui;background:#f2f6f3;color:#17392b;max-width:900px;margin:3rem auto;padding:0 1rem}section{background:white;padding:1.5rem;margin:1rem 0;border-radius:12px}label{display:block;margin:.8rem 0}input,select,button{font:inherit;padding:.6rem;margin:.3rem;max-width:95%}button{background:#175b42;color:white;border:0;border-radius:5px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{margin-right:1rem}small{display:block;color:#52675c}</style>
+<h1>规则校验与自动化交付平台</h1><p>选择规则 · 提交数据 · 跟踪任务 · 下载核验报告</p>
+<section><label>访问令牌 <input id="token" type="password" autocomplete="off"></label><small>令牌只保存在本页内存中。请通过受信任网络或 HTTPS 访问。</small>
+<label>校验规则 <select id="region"><option value="demo_a">合成规则 A</option><option value="demo_b">合成规则 B</option></select></label>
+<label>数据表／图层名称 <input id="layer" value="units" size="35"></label>
+<label>接入方式 <select id="mode"><option value="zip">上传数据包（完整 FileGDB ZIP）</option><option value="shared">服务器共享目录</option></select></label>
+<small>当前业务场景为耕地质量成果核验。请选择与输入数据相符的规则；数值由固定程序计算。</small>
+<div id="zip"><input id="file" type="file" accept=".zip"></div>
+<div id="shared" hidden><label>白名单根目录编号 <input id="root" value="default"></label><label>相对路径 <input id="relative" placeholder="county.gdb"></label><small>仅填写根目录下相对路径；不能填写本机绝对路径。</small></div>
+<button id="submit">登记输入并提交任务</button><pre id="submission" aria-live="polite"></pre></section>
+<section><h2>查询与下载</h2><label>任务编号 <input id="job" size="40"></label><button id="query">查询状态</button><button id="retry">重试失败任务</button><pre id="status" aria-live="polite"></pre><div id="links"></div><small>处理中每 5 秒查询一次；关闭页面后可用任务编号重新查询。</small></section>
+<script>
+const $=id=>document.getElementById(id);let timer;
+$('mode').onchange=()=>{$('zip').hidden=$('mode').value!=='zip';$('shared').hidden=$('mode').value!=='shared'};
+async function api(url,options={}){const headers={'Authorization':'Bearer '+$('token').value,...options.headers};const r=await fetch(url,{...options,headers});let body;try{body=await r.json()}catch{throw Error('服务器响应异常（'+r.status+'）')}if(!r.ok)throw Error(typeof body.detail==='string'?body.detail:'请求未通过校验');return body}
+async function query(){clearTimeout(timer);$('links').replaceChildren();try{const id=$('job').value.trim();const job=await api('/jobs/'+encodeURIComponent(id));$('status').textContent=JSON.stringify(job,null,2);if(job.status==='succeeded'){const result=await api('/jobs/'+encodeURIComponent(id)+'/results');for(const [type,file]of Object.entries(result.files)){const a=document.createElement('a');a.textContent='下载 '+type.toUpperCase();a.href=file.url;a.rel='noreferrer';$('links').append(a)}}else if(['queued','running','retrying'].includes(job.status)){timer=setTimeout(query,5000)}}catch(e){$('status').textContent=e.message}}
+$('submit').onclick=async()=>{clearTimeout(timer);$('submit').disabled=true;try{let input;if($('mode').value==='zip'){if(!$('file').files[0])throw Error('请选择完整的 GDB ZIP');const data=new FormData;data.append('file',$('file').files[0]);input=await api('/inputs/upload',{method:'POST',body:data})}else{input=await api('/inputs/shared',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({root_id:$('root').value,relative_path:$('relative').value})})}$('submission').textContent='输入编号：'+input.input_id;const job=await api('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input_id:input.input_id,region:$('region').value,layer:$('layer').value})});$('job').value=job.job_id;await query()}catch(e){$('submission').textContent=e.message}finally{$('submit').disabled=false}};
+$('query').onclick=query;$('retry').onclick=async()=>{try{await api('/jobs/'+encodeURIComponent($('job').value.trim())+'/retry',{method:'POST'});await query()}catch(e){$('status').textContent=e.message}};
+</script></html>

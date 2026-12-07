@@ -1,0 +1,482 @@
+kind: app
+version: 0.7.0
+dependencies: []
+app:
+  name: 耕地质量检查—查询与下载
+  description: 确定性检查服务编排；ZIP 在独立平台上传，Dify 仅接收输入编号。
+  mode: workflow
+  icon: 🌱
+  icon_background: '#D5F5E3'
+  use_icon_as_answer_icon: false
+workflow:
+  conversation_variables: []
+  environment_variables:
+  - id: fd327319-5378-4a19-9bae-cf41060994b2
+    name: API_BASE
+    value: http://quality-api:8000
+    value_type: string
+    selector:
+    - env
+    - API_BASE
+  - id: b42b1e9b-1da8-4708-b303-9ba990ebfcd9
+    name: API_TOKEN
+    value: ''
+    value_type: secret
+    selector:
+    - env
+    - API_TOKEN
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    nodes:
+    - id: start
+      type: custom
+      position:
+        x: 50
+        y: 60
+      positionAbsolute:
+        x: 50
+        y: 60
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: start
+        title: 任务编号
+        desc: ''
+        selected: false
+        variables:
+        - variable: job_id
+          label: 任务编号
+          type: text-input
+          required: true
+          max_length: 512
+          options: []
+    - id: validated
+      type: custom
+      position:
+        x: 370
+        y: 60
+      positionAbsolute:
+        x: 370
+        y: 60
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: 校验任务编号
+        desc: ''
+        selected: false
+        code_language: python3
+        code: "import uuid\ndef main(job_id):\n    return {\"job_id\": str(uuid.UUID(job_id))}\n"
+        variables:
+        - variable: job_id
+          value_selector:
+          - start
+          - job_id
+        outputs:
+          job_id:
+            type: string
+            children: null
+        error_strategy: fail-branch
+    - id: status
+      type: custom
+      position:
+        x: 690
+        y: 60
+      positionAbsolute:
+        x: 690
+        y: 60
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: http-request
+        title: 读取持久任务状态
+        desc: ''
+        selected: false
+        method: get
+        url: '{{#env.API_BASE#}}/jobs/{{#validated.job_id#}}'
+        authorization:
+          type: no-auth
+        headers: 'Authorization:Bearer {{#env.API_TOKEN#}}
+
+          Content-Type:application/json'
+        params: ''
+        body:
+          type: none
+          data: []
+        timeout:
+          connect: 5
+          read: 20
+          write: 20
+        ssl_verify: true
+        retry_config:
+          enabled: false
+          max_retries: 0
+          retry_interval: 1000
+        error_strategy: fail-branch
+    - id: parsed
+      type: custom
+      position:
+        x: 1010
+        y: 60
+      positionAbsolute:
+        x: 1010
+        y: 60
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: 读取结构化状态
+        desc: ''
+        selected: false
+        code_language: python3
+        code: "import json\ndef main(body):\n    data = json.loads(body)\n    return\
+          \ {\"status\": data.get(\"status\", \"failed\"), \"result\": data}\n"
+        variables:
+        - variable: body
+          value_selector:
+          - status
+          - body
+        outputs:
+          status:
+            type: string
+            children: null
+          result:
+            type: object
+            children: null
+        error_strategy: fail-branch
+    - id: done
+      type: custom
+      position:
+        x: 1330
+        y: 60
+      positionAbsolute:
+        x: 1330
+        y: 60
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: if-else
+        title: 任务是否完成
+        desc: ''
+        selected: false
+        cases:
+        - id: 'true'
+          case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: done-condition
+            variable_selector:
+            - parsed
+            - status
+            comparison_operator: is
+            value: succeeded
+            varType: string
+    - id: results
+      type: custom
+      position:
+        x: 50
+        y: 310
+      positionAbsolute:
+        x: 50
+        y: 310
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: http-request
+        title: 获取短期签名下载链接
+        desc: ''
+        selected: false
+        method: get
+        url: '{{#env.API_BASE#}}/jobs/{{#validated.job_id#}}/results'
+        authorization:
+          type: no-auth
+        headers: 'Authorization:Bearer {{#env.API_TOKEN#}}
+
+          Content-Type:application/json'
+        params: ''
+        body:
+          type: none
+          data: []
+        timeout:
+          connect: 5
+          read: 20
+          write: 20
+        ssl_verify: true
+        retry_config:
+          enabled: false
+          max_retries: 0
+          retry_interval: 1000
+        error_strategy: fail-branch
+    - id: download
+      type: custom
+      position:
+        x: 370
+        y: 310
+      positionAbsolute:
+        x: 370
+        y: 310
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: end
+        title: 结果
+        desc: ''
+        selected: false
+        outputs:
+        - variable: download_links
+          value_selector:
+          - results
+          - body
+          value_type: string
+    - id: pending
+      type: custom
+      position:
+        x: 690
+        y: 310
+      positionAbsolute:
+        x: 690
+        y: 310
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: end
+        title: 结果
+        desc: ''
+        selected: false
+        outputs:
+        - variable: task
+          value_selector:
+          - parsed
+          - result
+          value_type: object
+    - id: failure
+      type: custom
+      position:
+        x: 1010
+        y: 310
+      positionAbsolute:
+        x: 1010
+        y: 310
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: template-transform
+        title: 请求失败说明
+        desc: ''
+        selected: false
+        template: 请求失败。请检查输入编号、农业区、图层及服务状态；失败任务可在平台查询原因并重试。
+        variables: []
+    - id: failure_end
+      type: custom
+      position:
+        x: 1330
+        y: 310
+      positionAbsolute:
+        x: 1330
+        y: 310
+      width: 244
+      height: 100
+      selected: false
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: end
+        title: 结果
+        desc: ''
+        selected: false
+        outputs:
+        - variable: result
+          value_selector:
+          - failure
+          - output
+          value_type: string
+    edges:
+    - id: start-source-validated
+      source: start
+      target: validated
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: start
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: validated-source-status
+      source: validated
+      target: status
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: status-source-parsed
+      source: status
+      target: parsed
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: parsed-source-done
+      source: parsed
+      target: done
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: if-else
+        isInIteration: false
+        isInLoop: false
+    - id: done-true-results
+      source: done
+      target: results
+      sourceHandle: 'true'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: http-request
+        isInIteration: false
+        isInLoop: false
+    - id: results-source-download
+      source: results
+      target: download
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: end
+        isInIteration: false
+        isInLoop: false
+    - id: done-false-pending
+      source: done
+      target: pending
+      sourceHandle: 'false'
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: if-else
+        targetType: end
+        isInIteration: false
+        isInLoop: false
+    - id: failure-source-failure_end
+      source: failure
+      target: failure_end
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: template-transform
+        targetType: end
+        isInIteration: false
+        isInLoop: false
+    - id: validated-fail-branch-failure
+      source: validated
+      target: failure
+      sourceHandle: fail-branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: template-transform
+        isInIteration: false
+        isInLoop: false
+    - id: status-fail-branch-failure
+      source: status
+      target: failure
+      sourceHandle: fail-branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: template-transform
+        isInIteration: false
+        isInLoop: false
+    - id: parsed-fail-branch-failure
+      source: parsed
+      target: failure
+      sourceHandle: fail-branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: template-transform
+        isInIteration: false
+        isInLoop: false
+    - id: results-fail-branch-failure
+      source: results
+      target: failure
+      sourceHandle: fail-branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: http-request
+        targetType: template-transform
+        isInIteration: false
+        isInLoop: false
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7
